@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meridian — Real Estate Consultancy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IM+Fell+English:ital@0;1&family=Jost:wght@200;300;400&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <style>
+    :root{
+      --cream:#F5F0E8;--warm-white:#FAF7F2;--sand:#D4C4A8;
+      --gold:#B8955A;--gold-light:#D4AA6A;--earth:#6B5B45;
+      --deep:#1C1814;--forest:#2C3A2E;--muted:#8A7E70;
+      --maroon:#7A1F1F;--maroon-light:#A03030;
+      --serif:'Cormorant Garamond',Georgia,serif;
+      --display:'IM Fell English',Georgia,serif;
+      --sans:'Jost',sans-serif;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    html{scroll-behavior:smooth;}
+    body{background:var(--cream);color:var(--deep);font-family:var(--sans);font-weight:300;overflow-x:hidden;cursor:none;}
+
+    /* ── Cursor (desktop only) ── */
+    .cursor{width:10px;height:10px;background:var(--gold);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);}
+    .cursor-follower{width:36px;height:36px;border:1px solid var(--gold);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:99998;transform:translate(-50%,-50%);opacity:0.5;}
+    @media(hover:none){.cursor,.cursor-follower{display:none;}body{cursor:auto;}}
+
+    /* ── Noise ── */
+    body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");pointer-events:none;z-index:9000;opacity:0.5;}
+
+    /* ── Typography helpers ── */
+    .highlight{font-family:var(--display);color:var(--maroon);font-style:italic;position:relative;display:inline;}
+    .highlight::after{content:'';position:absolute;bottom:0;left:-2px;right:-2px;height:2px;background:var(--maroon);opacity:0.3;border-radius:1px;}
+    .section-label{font-family:var(--display);font-size:0.85rem;font-style:italic;color:var(--maroon);letter-spacing:0.03em;margin-bottom:1.5rem;display:block;}
+    .dropcap::first-letter{font-family:var(--display);font-size:4.5rem;font-style:italic;color:var(--maroon);float:left;line-height:0.8;padding-right:0.15em;padding-top:0.05em;}
+
+    /* ════ LOADER ════ */
+    #loader{position:fixed;inset:0;background:var(--deep);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;}
+    .loader-logo{font-family:var(--display);font-size:2.8rem;font-weight:400;letter-spacing:0.3em;color:var(--cream);text-transform:uppercase;}
+    .loader-logo span{color:var(--gold);}
+    .loader-bar-wrap{width:220px;height:1px;background:#2A2520;overflow:hidden;}
+    .loader-bar{height:100%;background:var(--gold);width:0%;}
+    .loader-num{font-family:var(--display);font-style:italic;font-size:0.85rem;color:var(--muted);letter-spacing:0.2em;}
+
+    /* ════ NAV ════ */
+    #main-nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:1.8rem 5rem;display:flex;justify-content:space-between;align-items:center;transition:background 0.4s,box-shadow 0.4s,padding 0.4s;background:transparent;}
+    #main-nav.scrolled{background:rgba(245,240,232,0.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 1px 0 rgba(212,196,168,0.5);padding:1.1rem 5rem;}
+    #main-nav.on-dark{background:rgba(28,24,20,0.92);backdrop-filter:blur(18px);}
+    #main-nav.on-dark .nav-logo{color:var(--cream);}
+    #main-nav.on-dark .nav-links a{color:var(--sand);}
+    #main-nav.on-dark .nav-links a:hover{color:var(--cream);}
+    .nav-logo{font-family:var(--display);font-size:1.5rem;font-weight:400;letter-spacing:0.12em;color:var(--deep);text-transform:uppercase;text-decoration:none;transition:color 0.3s;}
+    .nav-logo span{color:var(--gold);}
+    .nav-links{display:flex;gap:2.8rem;list-style:none;}
+    .nav-links a{font-family:var(--sans);font-size:0.68rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--earth);text-decoration:none;position:relative;transition:color 0.3s;}
+    .nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;width:0;height:1px;background:var(--gold);transition:width 0.4s;}
+    .nav-links a:hover{color:var(--deep);}
+    .nav-links a:hover::after{width:100%;}
+    .nav-links a.active{color:var(--gold);}
+    .nav-links a.active::after{width:100%;}
+    #main-nav.on-dark .nav-links a.active{color:var(--gold-light);}
+
+    /* Hamburger */
+    .hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px;background:none;border:none;z-index:600;}
+    .hamburger span{display:block;width:24px;height:1.5px;background:var(--deep);transition:all 0.35s;}
+    #main-nav.scrolled .hamburger span,#main-nav:not(.on-dark) .hamburger span{background:var(--deep);}
+    #main-nav.on-dark .hamburger span{background:var(--cream);}
+    .hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg);}
+    .hamburger.open span:nth-child(2){opacity:0;}
+    .hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg);}
+
+    /* Mobile nav drawer */
+    .mobile-drawer{position:fixed;top:0;right:-100%;width:min(320px,85vw);height:100vh;background:var(--deep);z-index:499;padding:6rem 3rem 3rem;display:flex;flex-direction:column;gap:0;transition:right 0.4s cubic-bezier(0.4,0,0.2,1);box-shadow:-4px 0 30px rgba(0,0,0,0.3);}
+    .mobile-drawer.open{right:0;}
+    .mobile-drawer a{font-family:var(--display);font-size:1.8rem;font-style:italic;color:var(--sand);text-decoration:none;padding:1rem 0;border-bottom:1px solid rgba(212,196,168,0.1);transition:color 0.3s;}
+    .mobile-drawer a:hover{color:var(--gold);}
+    .mobile-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:498;opacity:0;pointer-events:none;transition:opacity 0.4s;}
+    .mobile-overlay.open{opacity:1;pointer-events:all;}
+
+    /* ════ HERO ════ */
+    #hero{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;position:relative;overflow:hidden;}
+    .hero-left{padding:11rem 4rem 6rem 6rem;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2;}
+    .hero-eyebrow{font-size:0.65rem;letter-spacing:0.35em;text-transform:uppercase;color:var(--gold);margin-bottom:2rem;display:flex;align-items:center;gap:1rem;}
+    .hero-eyebrow::before{content:'';width:3rem;height:1px;background:var(--gold);display:inline-block;}
+    .hero-title{font-family:var(--display);font-size:clamp(3rem,5.5vw,5.8rem);font-weight:400;line-height:1.06;color:var(--deep);margin-bottom:2.5rem;}
+    .hero-title em{font-style:italic;color:var(--maroon);}
+    .hero-sub{font-size:0.84rem;line-height:1.95;color:var(--muted);max-width:370px;letter-spacing:0.03em;margin-bottom:3.5rem;}
+    .hero-cta{display:inline-flex;align-items:center;gap:1.2rem;font-size:0.68rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--deep);text-decoration:none;border-bottom:1px solid var(--sand);padding-bottom:0.6rem;transition:all 0.4s;align-self:flex-start;}
+    .hero-cta .arrow{width:2rem;height:1px;background:var(--gold);position:relative;transition:width 0.4s;}
+    .hero-cta .arrow::after{content:'';position:absolute;right:0;top:-3px;width:6px;height:6px;border-top:1px solid var(--gold);border-right:1px solid var(--gold);transform:rotate(45deg);}
+    .hero-cta:hover .arrow{width:3.5rem;}
+    .hero-cta:hover{border-color:var(--gold);color:var(--gold);}
+    .hero-right{position:relative;overflow:hidden;background:var(--forest);}
+    .hero-img-overlay{position:absolute;inset:0;background:linear-gradient(135deg,var(--cream) 0%,transparent 38%);}
+    .hero-stats{position:absolute;bottom:4rem;left:6rem;display:flex;gap:3.5rem;z-index:3;}
+    .stat-num{font-family:var(--display);font-size:2.5rem;font-weight:400;color:var(--deep);line-height:1;}
+    .stat-num span{color:var(--maroon);font-size:1.2rem;}
+    .stat-label{font-size:0.6rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-top:0.4rem;}
+    .scroll-indicator{position:absolute;bottom:3rem;right:4rem;display:flex;flex-direction:column;align-items:center;gap:0.6rem;z-index:5;}
+    .scroll-line{width:1px;height:5rem;background:linear-gradient(to bottom,transparent,var(--gold));animation:scrollPulse 2s ease-in-out infinite;}
+    .scroll-text{font-size:0.55rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--muted);writing-mode:vertical-lr;}
+    @keyframes scrollPulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+    /* ── MARQUEE ── */
+    .marquee-wrap{overflow:hidden;background:var(--forest);padding:1.3rem 0;}
+    .marquee-track{display:flex;gap:3rem;white-space:nowrap;animation:marquee 24s linear infinite;}
+    .marquee-item{font-family:var(--display);font-size:1.1rem;font-style:italic;color:var(--sand);flex-shrink:0;display:flex;align-items:center;gap:1.5rem;}
+    .marquee-dot{width:4px;height:4px;border-radius:50%;background:var(--gold);}
+    @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+    /* ════ ABOUT ════ */
+    #about{padding:10rem 6rem;background:var(--warm-white);}
+    .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:7rem;align-items:start;}
+    .about-title{font-family:var(--display);font-size:clamp(2.4rem,4vw,4rem);font-weight:400;line-height:1.1;color:var(--deep);margin-bottom:2rem;}
+    .about-title em{font-style:italic;color:var(--maroon);}
+    .about-lead{font-family:var(--display);font-size:1.15rem;font-style:italic;color:var(--maroon);line-height:1.7;margin-bottom:1.8rem;border-left:2px solid var(--maroon);padding-left:1.5rem;}
+    .about-body{font-size:0.82rem;line-height:2;color:var(--muted);margin-bottom:1.2rem;}
+    .about-values{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:3rem;}
+    .value-item{padding:1.5rem;border:1px solid var(--sand);position:relative;transition:border-color 0.3s;}
+    .value-item::before{content:'';position:absolute;top:0;left:0;width:0;height:2px;background:var(--maroon);transition:width 0.4s;}
+    .value-item:hover::before{width:100%;}
+    .value-name{font-family:var(--display);font-size:1.05rem;color:var(--maroon);margin-bottom:0.5rem;}
+    .value-desc{font-size:0.72rem;line-height:1.8;color:var(--muted);}
+    .team-label{font-size:0.65rem;letter-spacing:0.35em;text-transform:uppercase;color:var(--muted);margin-bottom:2rem;display:block;}
+    .team-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;}
+    .team-card{position:relative;cursor:none;}
+    .team-img{width:100%;aspect-ratio:3/4;overflow:hidden;margin-bottom:1.2rem;position:relative;}
+    .team-img img{width:100%;height:100%;object-fit:cover;object-position:top;transition:transform 0.5s ease;display:block;}
+    .team-card:hover .team-img img{transform:scale(1.05);}
+    .team-img-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(28,24,20,0.65) 0%,transparent 55%);opacity:0;transition:opacity 0.4s;}
+    .team-card:hover .team-img-overlay{opacity:1;}
+    .team-name{font-family:var(--display);font-size:1.15rem;font-weight:400;color:var(--deep);}
+    .team-role{font-family:var(--display);font-size:0.72rem;font-style:italic;color:var(--maroon);margin-top:0.2rem;}
+    .team-bio{font-size:0.72rem;line-height:1.7;color:var(--muted);margin-top:0.6rem;}
+    .awards-strip{display:flex;gap:2rem;margin-top:4rem;padding-top:3rem;border-top:1px solid var(--sand);flex-wrap:wrap;}
+    .award-item{flex:1;min-width:130px;}
+    .award-year{font-size:0.6rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);}
+    .award-name{font-family:var(--display);font-size:1rem;font-style:italic;color:var(--maroon);margin-top:0.3rem;line-height:1.3;}
+    .award-org{font-size:0.65rem;color:var(--muted);margin-top:0.2rem;}
+
+    /* ════ SERVICES ════ */
+    #services{padding:10rem 6rem;background:var(--deep);}
+    .services-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:5rem;}
+    .section-title-light{font-family:var(--display);font-size:clamp(2.4rem,4.5vw,4.5rem);font-weight:400;line-height:1.1;color:var(--cream);}
+    .section-title-light em{font-style:italic;color:var(--gold-light);}
+    .section-desc{font-size:0.78rem;line-height:1.9;color:var(--muted);max-width:300px;text-align:right;}
+    .services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;}
+    .service-card{background:#231F1A;padding:3.5rem 2.5rem;position:relative;overflow:hidden;cursor:none;transition:background 0.5s;}
+    .service-card::before{content:'';position:absolute;bottom:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,var(--gold),transparent);transform:scaleX(0);transform-origin:left;transition:transform 0.5s;}
+    .service-card:hover::before{transform:scaleX(1);}
+    .service-card:hover{background:#2A2520;}
+    .service-num{font-family:var(--display);font-size:0.85rem;font-style:italic;color:var(--gold);letter-spacing:0.1em;margin-bottom:1.8rem;}
+    .service-name{font-family:var(--display);font-size:1.55rem;font-weight:400;color:var(--cream);margin-bottom:1.2rem;line-height:1.2;}
+    .service-desc{font-size:0.74rem;line-height:1.9;color:#6B6358;margin-bottom:2rem;}
+    .service-features{list-style:none;margin-bottom:2.5rem;}
+    .service-features li{font-size:0.68rem;color:#5A534A;padding:0.5rem 0;border-bottom:1px solid #2A2520;display:flex;align-items:center;gap:0.8rem;}
+    .service-features li::before{content:'—';color:var(--gold);font-size:0.6rem;}
+    .service-arrow{position:absolute;bottom:2.5rem;right:2.5rem;width:2.2rem;height:2.2rem;border:1px solid #3A3530;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all 0.4s;}
+    .service-card:hover .service-arrow{border-color:var(--gold);background:var(--gold);}
+    .service-arrow svg{width:0.85rem;stroke:var(--muted);transition:stroke 0.4s;}
+    .service-card:hover .service-arrow svg{stroke:var(--deep);}
+
+    /* ════ PROJECTS ════ */
+    #projects{padding:10rem 6rem;background:var(--cream);}
+    .projects-intro{display:grid;grid-template-columns:1fr 1fr;gap:6rem;align-items:end;margin-bottom:5rem;}
+    .projects-title{font-family:var(--display);font-size:clamp(2.4rem,4vw,4rem);font-weight:400;color:var(--deep);line-height:1.1;margin-top:1rem;}
+    .projects-title em{font-style:italic;color:var(--maroon);}
+    .projects-desc{font-size:0.8rem;line-height:2;color:var(--muted);padding-bottom:0.3rem;}
+    .projects-list{display:flex;flex-direction:column;}
+    .project-row{display:grid;grid-template-columns:5rem 1.5fr 1fr 1fr auto;align-items:center;gap:2.5rem;padding:2.5rem 1.5rem;border-bottom:1px solid var(--sand);position:relative;cursor:none;transition:padding-left 0.4s;}
+    .project-row:first-child{border-top:1px solid var(--sand);}
+    .project-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;background:var(--warm-white);z-index:-1;transition:width 0.5s cubic-bezier(0.4,0,0.2,1);}
+    .project-row:hover::before{width:100%;}
+    .project-row:hover{padding-left:2.5rem;}
+    .project-index{font-family:var(--display);font-size:0.85rem;font-style:italic;color:var(--maroon);opacity:0.6;}
+    .project-name{font-family:var(--display);font-size:1.75rem;font-weight:400;color:var(--deep);transition:color 0.3s;}
+    .project-row:hover .project-name{color:var(--maroon);}
+    .project-location{font-size:0.7rem;color:var(--muted);letter-spacing:0.08em;}
+    .project-tags{display:flex;gap:0.6rem;flex-wrap:wrap;}
+    .project-tag{font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);border:1px solid var(--sand);padding:0.3rem 0.8rem;border-radius:2rem;transition:all 0.3s;}
+    .project-row:hover .project-tag{border-color:var(--gold);color:var(--gold);}
+    .project-year{font-family:var(--display);font-size:0.85rem;font-style:italic;color:var(--muted);text-align:right;}
+    .projects-cta-row{display:flex;justify-content:center;margin-top:4rem;}
+    .outline-btn{display:inline-flex;align-items:center;gap:1.2rem;border:1px solid var(--deep);color:var(--deep);padding:1rem 2.5rem;font-size:0.68rem;letter-spacing:0.2em;text-transform:uppercase;text-decoration:none;transition:all 0.4s;}
+    .outline-btn:hover{background:var(--deep);color:var(--cream);}
+
+    /* ════ PROCESS ════ */
+    #process{padding:10rem 6rem;background:var(--warm-white);}
+    .process-header{margin-bottom:6rem;}
+    .process-top{display:flex;justify-content:space-between;align-items:flex-end;}
+    .process-title{font-family:var(--display);font-size:clamp(2.4rem,4vw,4rem);font-weight:400;color:var(--deep);line-height:1.1;}
+    .process-title em{font-style:italic;color:var(--maroon);}
+    .process-intro{max-width:340px;font-size:0.8rem;line-height:1.9;color:var(--muted);}
+    .process-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4rem;}
+    .process-step{position:relative;}
+    .step-connector{position:absolute;top:1.5rem;left:3rem;right:-4rem;height:1px;background:linear-gradient(90deg,var(--sand),transparent);}
+    .process-step:last-child .step-connector{display:none;}
+    .step-num{width:3rem;height:3rem;border:1px solid var(--maroon);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:0.95rem;font-style:italic;color:var(--maroon);margin-bottom:2rem;position:relative;z-index:1;background:var(--warm-white);transition:all 0.4s;}
+    .process-step:hover .step-num{background:var(--maroon);color:var(--cream);}
+    .step-name{font-family:var(--display);font-size:1.4rem;font-weight:400;color:var(--deep);margin-bottom:1rem;}
+    .step-desc{font-size:0.74rem;line-height:1.95;color:var(--muted);}
+    .step-detail{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--sand);}
+    .step-detail-item{font-family:var(--display);font-size:0.78rem;font-style:italic;color:var(--maroon);padding:0.3rem 0;display:flex;align-items:center;gap:0.6rem;opacity:0.8;}
+    .step-detail-item::before{content:'·';color:var(--maroon);font-size:1.2rem;font-style:normal;}
+
+    /* Testimonials */
+    .testimonials{margin-top:7rem;}
+    .testimonials-label{font-family:var(--display);font-style:italic;font-size:1rem;color:var(--maroon);margin-bottom:3rem;}
+    .testimonials-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;}
+    .testimonial-card{background:var(--cream);padding:2.5rem;border:1px solid var(--sand);border-top:2px solid var(--maroon);}
+    .testimonial-quote{font-family:var(--display);font-size:3.5rem;color:var(--maroon);line-height:1;margin-bottom:1rem;display:block;opacity:0.3;}
+    .testimonial-text{font-family:var(--display);font-size:1rem;font-style:italic;color:var(--deep);line-height:1.7;margin-bottom:2rem;}
+    .testimonial-author{display:flex;align-items:center;gap:1rem;}
+    .testimonial-avatar{width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid var(--maroon);overflow:hidden;flex-shrink:0;}
+    .testimonial-avatar img{width:100%;height:100%;object-fit:cover;}
+    .testimonial-name{font-family:var(--display);font-size:0.82rem;color:var(--deep);}
+    .testimonial-role{font-family:var(--display);font-size:0.7rem;font-style:italic;color:var(--maroon);}
+
+    /* ════ CONTACT ════ */
+    #contact{padding:10rem 6rem;background:var(--forest);position:relative;overflow:hidden;}
+    #contact::before{content:'MERIDIAN';position:absolute;font-family:var(--serif);font-size:18vw;font-weight:300;color:rgba(255,255,255,0.025);letter-spacing:0.2em;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;}
+    .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:7rem;position:relative;z-index:1;}
+    .contact-title{font-family:var(--display);font-size:clamp(2.4rem,4.5vw,4.5rem);font-weight:400;color:var(--cream);line-height:1.1;margin-bottom:2rem;}
+    .contact-title em{font-style:italic;color:var(--gold-light);}
+    .contact-text{font-size:0.82rem;line-height:2;color:rgba(212,196,168,0.65);margin-bottom:3rem;max-width:380px;}
+    .contact-details{display:flex;flex-direction:column;gap:1.5rem;}
+    .contact-detail{display:flex;gap:1.2rem;align-items:flex-start;}
+    .contact-detail-icon{width:2.5rem;height:2.5rem;border:1px solid rgba(212,196,168,0.25);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .contact-detail-icon svg{width:1rem;stroke:var(--gold);fill:none;stroke-width:1.5;}
+    .contact-detail-label{font-size:0.6rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:0.3rem;}
+    .contact-detail-value{font-size:0.82rem;color:var(--sand);}
+    .contact-socials{display:flex;gap:1rem;margin-top:3rem;}
+    .social-link{width:2.5rem;height:2.5rem;border:1px solid rgba(212,196,168,0.25);display:flex;align-items:center;justify-content:center;color:var(--sand);font-size:0.65rem;text-decoration:none;transition:all 0.3s;}
+    .social-link:hover{border-color:var(--gold);color:var(--gold);}
+    .contact-form{display:flex;flex-direction:column;gap:1.5rem;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+    .form-group{display:flex;flex-direction:column;gap:0.5rem;}
+    .form-label{font-size:0.6rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--sand);opacity:0.7;}
+    .form-input,.form-select,.form-textarea{background:rgba(255,255,255,0.04);border:1px solid rgba(212,196,168,0.2);color:var(--cream);padding:1rem 1.2rem;font-family:var(--sans);font-size:0.82rem;font-weight:300;outline:none;transition:border-color 0.3s;width:100%;-webkit-appearance:none;appearance:none;}
+    .form-input::placeholder,.form-textarea::placeholder{color:rgba(212,196,168,0.3);}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--gold);}
+    .form-select option{background:var(--forest);color:var(--cream);}
+    .form-textarea{resize:none;height:130px;}
+    .form-submit{display:inline-flex;align-items:center;gap:1.2rem;background:var(--gold);color:var(--deep);padding:1.2rem 3rem;border:none;font-family:var(--sans);font-size:0.7rem;letter-spacing:0.25em;text-transform:uppercase;cursor:pointer;transition:all 0.4s;position:relative;overflow:hidden;align-self:flex-start;}
+    .form-submit::before{content:'';position:absolute;inset:0;background:var(--gold-light);transform:translateX(-100%);transition:transform 0.4s;}
+    .form-submit:hover::before{transform:translateX(0);}
+    .form-submit span{position:relative;z-index:1;}
+
+    /* ── FOOTER ── */
+    footer{background:var(--deep);padding:4rem 6rem;}
+    .footer-top{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:4rem;padding-bottom:3rem;border-bottom:1px solid rgba(212,196,168,0.1);}
+    .footer-logo{font-family:var(--display);font-size:1.5rem;font-weight:400;letter-spacing:0.12em;color:var(--cream);text-transform:uppercase;margin-bottom:1rem;}
+    .footer-logo span{color:var(--gold);}
+    .footer-tagline{font-size:0.72rem;color:#4A4540;line-height:1.8;max-width:220px;}
+    .footer-col-title{font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:1.5rem;}
+    .footer-links{list-style:none;display:flex;flex-direction:column;gap:0.8rem;}
+    .footer-links a{font-size:0.75rem;color:#4A4540;text-decoration:none;transition:color 0.3s;}
+    .footer-links a:hover{color:var(--cream);}
+    .footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:2rem;flex-wrap:wrap;gap:1rem;}
+    .footer-copy{font-size:0.65rem;color:#3A3530;letter-spacing:0.08em;}
+    .footer-legal{display:flex;gap:2rem;flex-wrap:wrap;}
+    .footer-legal a{font-size:0.65rem;color:#3A3530;text-decoration:none;transition:color 0.3s;}
+    .footer-legal a:hover{color:var(--muted);}
+
+    /* ════════════════════════════════════════
+       RESPONSIVE MEDIA QUERIES
+    ════════════════════════════════════════ */
+
+    /* ── Tablet: 1024px ── */
+    @media(max-width:1024px){
+      #main-nav{padding:1.5rem 2.5rem;}
+      #main-nav.scrolled{padding:1rem 2.5rem;}
+      .nav-links{display:none;}
+      .hamburger{display:flex;}
+      #hero{grid-template-columns:1fr;}
+      .hero-right{height:50vh;grid-row:1;min-height:300px;}
+      .hero-left{padding:10rem 2.5rem 4rem;grid-row:2;}
+      .hero-stats{position:relative;bottom:auto;left:auto;margin-top:3rem;flex-wrap:wrap;gap:2rem;}
+      .hero-sub{max-width:100%;}
+      .scroll-indicator{display:none;}
+      #about{padding:6rem 2.5rem;}
+      .about-grid{grid-template-columns:1fr;gap:4rem;}
+      #services{padding:6rem 2.5rem;}
+      .services-header{flex-direction:column;align-items:flex-start;gap:1.5rem;}
+      .section-desc{text-align:left;max-width:100%;}
+      .services-grid{grid-template-columns:repeat(2,1fr);}
+      #projects{padding:6rem 2.5rem;}
+      .projects-intro{grid-template-columns:1fr;gap:2rem;}
+      .project-row{grid-template-columns:4rem 1fr 1fr;gap:1.5rem;}
+      .project-tags,.project-year{display:none;}
+      #process{padding:6rem 2.5rem;}
+      .process-top{flex-direction:column;gap:2rem;align-items:flex-start;}
+      .process-grid{grid-template-columns:repeat(2,1fr);gap:3rem;}
+      .step-connector{display:none;}
+      .testimonials-grid{grid-template-columns:repeat(2,1fr);}
+      #contact{padding:6rem 2.5rem;}
+      .contact-grid{grid-template-columns:1fr;gap:4rem;}
+      footer{padding:4rem 2.5rem;}
+      .footer-top{grid-template-columns:1fr 1fr;gap:2.5rem;}
+    }
+
+    /* ── Mobile: 768px ── */
+    @media(max-width:768px){
+      #main-nav{padding:1.2rem 1.5rem;}
+      #main-nav.scrolled{padding:1rem 1.5rem;}
+      .hero-right{height:40vh;}
+      .hero-left{padding:7rem 1.5rem 3rem;}
+      .hero-title{font-size:clamp(2.6rem,10vw,3.8rem);}
+      .hero-stats{gap:1.5rem;}
+      .stat-num{font-size:1.8rem;}
+      .about-grid{gap:3rem;}
+      #about{padding:5rem 1.5rem;}
+      .about-values{grid-template-columns:1fr;}
+      .team-grid{grid-template-columns:1fr 1fr;}
+      .awards-strip{flex-direction:column;gap:1.5rem;}
+      #services{padding:5rem 1.5rem;}
+      .services-grid{grid-template-columns:1fr;}
+      #projects{padding:5rem 1.5rem;}
+      .project-row{grid-template-columns:3rem 1fr;gap:1rem;padding:1.5rem 1rem;}
+      .project-location,.project-tags,.project-year{display:none;}
+      .project-name{font-size:1.3rem;}
+      #process{padding:5rem 1.5rem;}
+      .process-grid{grid-template-columns:1fr;}
+      .process-header{margin-bottom:3rem;}
+      .testimonials-grid{grid-template-columns:1fr;}
+      #contact{padding:5rem 1.5rem;}
+      .form-row{grid-template-columns:1fr;}
+      footer{padding:3rem 1.5rem;}
+      .footer-top{grid-template-columns:1fr;gap:2rem;}
+      .footer-bottom{flex-direction:column;align-items:flex-start;}
+      .marquee-item{font-size:0.9rem;}
+    }
+
+    /* ── Small mobile: 480px ── */
+    @media(max-width:480px){
+      .hero-title{font-size:clamp(2.2rem,9vw,3rem);}
+      .hero-eyebrow{font-size:0.55rem;}
+      .hero-cta{font-size:0.6rem;}
+      .about-title,.projects-title,.process-title,.contact-title,.section-title-light{font-size:clamp(2rem,8vw,2.8rem);}
+      .team-grid{grid-template-columns:1fr 1fr;}
+      .form-submit{padding:1rem 1.5rem;font-size:0.65rem;}
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-follower" id="cursor-follower"></div>
+
+  <!-- Mobile drawer -->
+  <div class="mobile-overlay" id="mobile-overlay"></div>
+  <div class="mobile-drawer" id="mobile-drawer">
+    <a href="#about" class="drawer-link">About</a>
+    <a href="#services" class="drawer-link">Services</a>
+    <a href="#projects" class="drawer-link">Projects</a>
+    <a href="#process" class="drawer-link">Process</a>
+    <a href="#contact" class="drawer-link">Contact</a>
+  </div>
+
+  <!-- LOADER -->
+  <div id="loader">
+    <div class="loader-logo">Meri<span>dian</span></div>
+    <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+    <div class="loader-num" id="loader-num">0%</div>
+  </div>
+
+  <!-- NAV -->
+  <nav id="main-nav">
+    <a href="#hero" class="nav-logo">Meri<span>dian</span></a>
+    <ul class="nav-links">
+      <li><a href="#about" data-section="about">About</a></li>
+      <li><a href="#services" data-section="services">Services</a></li>
+      <li><a href="#projects" data-section="projects">Projects</a></li>
+      <li><a href="#process" data-section="process">Process</a></li>
+      <li><a href="#contact" data-section="contact">Contact</a></li>
+    </ul>
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- ══ HERO ══ -->
+  <section id="hero">
+    <div class="hero-left">
+      <div class="hero-eyebrow" id="hero-eyebrow">Premium Real Estate Consultancy</div>
+      <h1 class="hero-title" id="hero-title">Where <em>heritage</em><br>meets the<br>horizon</h1>
+      <p class="hero-sub" id="hero-sub">We guide discerning clients through the art of property — blending <span class="highlight">cultural intelligence</span> with precise market insight to find spaces that truly resonate.</p>
+      <a href="#about" class="hero-cta" id="hero-cta">Discover our approach <span class="arrow"></span></a>
+      <div class="hero-stats" id="hero-stats">
+        <div class="stat"><div class="stat-num" data-target="240">0<span>+</span></div><div class="stat-label">Properties Sold</div></div>
+        <div class="stat"><div class="stat-num" data-target="18">0<span>+</span></div><div class="stat-label">Years Active</div></div>
+        <div class="stat"><div class="stat-num" data-target="97">0<span>%</span></div><div class="stat-label">Client Satisfaction</div></div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div style="position:absolute;inset:0;overflow:hidden;" id="hero-img">
+        <svg viewBox="0 0 600 800" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">
+          <defs>
+            <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a2a1c"/><stop offset="100%" stop-color="#3d5140"/></linearGradient>
+            <linearGradient id="bldG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d4c4a8" stop-opacity="0.9"/><stop offset="100%" stop-color="#b8a882" stop-opacity="0.7"/></linearGradient>
+            <linearGradient id="goldG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b8955a"/><stop offset="100%" stop-color="#d4aa6a"/></linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="cb"/><feMerge><feMergeNode in="cb"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <radialGradient id="vig" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="transparent"/><stop offset="100%" stop-color="#0d1a0f" stop-opacity="0.65"/></radialGradient>
+          </defs>
+          <rect width="600" height="800" fill="url(#skyG)"/>
+          <circle cx="480" cy="100" r="45" fill="#FAF7F2" opacity="0.12"/>
+          <circle cx="496" cy="88" r="38" fill="#2C3A2E"/>
+          <circle cx="100" cy="60" r="1.5" fill="#FAF7F2" opacity="0.6"/><circle cx="200" cy="40" r="1" fill="#FAF7F2" opacity="0.5"/><circle cx="350" cy="80" r="1.2" fill="#FAF7F2" opacity="0.4"/><circle cx="520" cy="50" r="1" fill="#FAF7F2" opacity="0.7"/><circle cx="140" cy="90" r="1" fill="#b8955a" opacity="0.8" filter="url(#glow)"/>
+          <rect x="0" y="380" width="600" height="200" fill="#1e2d20" opacity="0.4"/>
+          <rect x="20" y="340" width="25" height="80" fill="#243028" opacity="0.8"/><rect x="55" y="310" width="35" height="110" fill="#1e2820" opacity="0.8"/>
+          <rect x="450" y="305" width="40" height="115" fill="#243028" opacity="0.8"/><rect x="500" y="325" width="25" height="95" fill="#1e2820" opacity="0.7"/><rect x="535" y="340" width="30" height="80" fill="#243028" opacity="0.8"/>
+          <rect x="160" y="220" width="280" height="420" fill="url(#bldG)" opacity="0.12"/>
+          <rect x="170" y="230" width="260" height="410" fill="none" stroke="#d4c4a8" stroke-width="0.5" opacity="0.25"/>
+          <rect x="190" y="280" width="12" height="360" fill="#d4c4a8" opacity="0.18"/><rect x="230" y="280" width="12" height="360" fill="#d4c4a8" opacity="0.18"/><rect x="270" y="280" width="12" height="360" fill="#d4c4a8" opacity="0.18"/><rect x="310" y="280" width="12" height="360" fill="#d4c4a8" opacity="0.18"/><rect x="350" y="280" width="12" height="360" fill="#d4c4a8" opacity="0.18"/><rect x="390" y="280" width="12" height="360" fill="#d4c4a8" opacity="0.18"/>
+          <rect x="197" y="310" width="18" height="25" rx="1" fill="#b8955a" opacity="0.5" filter="url(#glow)"/><rect x="237" y="310" width="18" height="25" rx="1" fill="#d4aa6a" opacity="0.4" filter="url(#glow)"/><rect x="277" y="310" width="18" height="25" rx="1" fill="#b8955a" opacity="0.6" filter="url(#glow)"/><rect x="317" y="310" width="18" height="25" rx="1" fill="#d4aa6a" opacity="0.3"/><rect x="357" y="310" width="18" height="25" rx="1" fill="#b8955a" opacity="0.5" filter="url(#glow)"/>
+          <rect x="197" y="360" width="18" height="25" rx="1" fill="#d4aa6a" opacity="0.3"/><rect x="237" y="360" width="18" height="25" rx="1" fill="#b8955a" opacity="0.5" filter="url(#glow)"/><rect x="317" y="360" width="18" height="25" rx="1" fill="#b8955a" opacity="0.4"/><rect x="357" y="360" width="18" height="25" rx="1" fill="#d4aa6a" opacity="0.5"/><rect x="397" y="360" width="18" height="25" rx="1" fill="#b8955a" opacity="0.3" filter="url(#glow)"/>
+          <rect x="197" y="410" width="18" height="25" rx="1" fill="#b8955a" opacity="0.4"/><rect x="277" y="410" width="18" height="25" rx="1" fill="#d4aa6a" opacity="0.5" filter="url(#glow)"/><rect x="357" y="410" width="18" height="25" rx="1" fill="#b8955a" opacity="0.4"/>
+          <path d="M255 640 L255 560 A45 45 0 0 1 345 560 L345 640 Z" fill="#1a2a1c" opacity="0.8"/>
+          <path d="M255 560 A45 45 0 0 1 345 560" fill="none" stroke="url(#goldG)" stroke-width="1.5" opacity="0.7"/>
+          <rect x="150" y="270" width="300" height="12" fill="#d4c4a8" opacity="0.22"/>
+          <polygon points="160,270 300,210 440,270" fill="#d4c4a8" opacity="0.1"/>
+          <polygon points="160,270 300,210 440,270" fill="none" stroke="#d4c4a8" stroke-width="0.5" opacity="0.25"/>
+          <rect x="0" y="640" width="600" height="160" fill="#2a2018"/>
+          <line x1="0" y1="641" x2="600" y2="641" stroke="url(#goldG)" stroke-width="1" opacity="0.35"/>
+          <ellipse cx="80" cy="590" rx="35" ry="60" fill="#1a2a1c" opacity="0.95"/><rect x="77" y="590" width="6" height="60" fill="#1a2a1c"/>
+          <ellipse cx="520" cy="580" rx="30" ry="55" fill="#1a2a1c" opacity="0.95"/><rect x="517" y="580" width="6" height="60" fill="#1a2a1c"/>
+          <rect width="600" height="800" fill="url(#vig)"/>
+          <text x="300" y="760" text-anchor="middle" font-family="Georgia,serif" font-size="9" fill="#d4c4a8" opacity="0.12" letter-spacing="8">EST. MMXXIV</text>
+        </svg>
+      </div>
+      <div class="hero-img-overlay"></div>
+      <div class="scroll-indicator"><div class="scroll-line"></div><span class="scroll-text">Scroll</span></div>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span class="marquee-item">Residential Estates<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Commercial Spaces<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Heritage Properties<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Luxury Villas<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Investment Advisory<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Urban Development<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Residential Estates<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Commercial Spaces<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Heritage Properties<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Luxury Villas<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Investment Advisory<span class="marquee-dot"></span></span>
+      <span class="marquee-item">Urban Development<span class="marquee-dot"></span></span>
+    </div>
+  </div>
+
+  <!-- ══ ABOUT ══ -->
+  <section id="about">
+    <div class="about-grid">
+      <div class="about-left">
+        <span class="section-label">Who We Are</span>
+        <h2 class="about-title">More than property —<br><em>a legacy</em></h2>
+        <p class="about-lead">"We don't simply sell homes. We find the places where people's lives begin their next chapter."</p>
+        <p class="about-body dropcap">Founded in 2006, Meridian has grown from a boutique advisory into one of India's most respected real estate consultancies. Our roots lie in a deep reverence for architecture, culture, and the stories that spaces hold.</p>
+        <p class="about-body">With offices in Mumbai, Delhi, Bangalore, and Jaipur, our team of 40 specialists brings together expertise in architecture, law, finance, and cultural heritage. Every engagement is personal, unhurried, and built on absolute discretion.</p>
+        <div class="about-values">
+          <div class="value-item"><div class="value-name">Discretion</div><p class="value-desc">Privacy is paramount. Every client engagement is handled with absolute confidentiality.</p></div>
+          <div class="value-item"><div class="value-name">Heritage</div><p class="value-desc">We honour the history of spaces and guide their transition to worthy custodians.</p></div>
+          <div class="value-item"><div class="value-name">Precision</div><p class="value-desc">No detail is too small. We work meticulously at every stage of every journey.</p></div>
+          <div class="value-item"><div class="value-name">Longevity</div><p class="value-desc">Our relationships outlast transactions. We remain your trusted advisors for life.</p></div>
+        </div>
+        <div class="awards-strip">
+          <div class="award-item"><div class="award-year">2023</div><div class="award-name">Best Luxury Consultancy</div><div class="award-org">India Real Estate Awards</div></div>
+          <div class="award-item"><div class="award-year">2022</div><div class="award-name">Heritage Property of the Year</div><div class="award-org">Heritage Council of India</div></div>
+          <div class="award-item"><div class="award-year">2021</div><div class="award-name">Top 10 Boutique Agencies</div><div class="award-org">Forbes India</div></div>
+        </div>
+      </div>
+      <div class="about-right">
+        <span class="team-label">Our Senior Team</span>
+        <div class="team-grid">
+          <div class="team-card">
+            <div class="team-img">
+              <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Aarav Mehta" loading="lazy"/>
+              <div class="team-img-overlay"></div>
+            </div>
+            <div class="team-name">Aarav Mehta</div>
+            <div class="team-role">Founder & Principal Advisor</div>
+            <p class="team-bio">20 years in luxury real estate. Former architect with a passion for heritage spaces.</p>
+          </div>
+          <div class="team-card">
+            <div class="team-img">
+              <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="Priya Nair" loading="lazy"/>
+              <div class="team-img-overlay"></div>
+            </div>
+            <div class="team-name">Priya Nair</div>
+            <div class="team-role">Head of Acquisitions</div>
+            <p class="team-bio">Expert negotiator with deep expertise in Mumbai and Goa's premium residential market.</p>
+          </div>
+          <div class="team-card">
+            <div class="team-img">
+              <img src="https://randomuser.me/api/portraits/men/55.jpg" alt="Rohan Singhania" loading="lazy"/>
+              <div class="team-img-overlay"></div>
+            </div>
+            <div class="team-name">Rohan Singhania</div>
+            <div class="team-role">Investment Strategy Lead</div>
+            <p class="team-bio">Former Goldman Sachs analyst. Guides high-net-worth portfolio strategy and returns.</p>
+          </div>
+          <div class="team-card">
+            <div class="team-img">
+              <img src="https://randomuser.me/api/portraits/women/68.jpg" alt="Kavitha Iyer" loading="lazy"/>
+              <div class="team-img-overlay"></div>
+            </div>
+            <div class="team-name">Kavitha Iyer</div>
+            <div class="team-role">Heritage & Restoration</div>
+            <p class="team-bio">Trained conservationist specialising in Grade I & II listed heritage properties across Rajasthan.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SERVICES ══ -->
+  <section id="services">
+    <div class="services-header">
+      <h2 class="section-title-light">What we<br><em>offer</em></h2>
+      <p class="section-desc">A full spectrum of consultancy services crafted for those who expect excellence at every step.</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card"><div class="service-num">01</div><div class="service-name">Property Acquisition</div><p class="service-desc">We identify, evaluate, and negotiate the finest properties aligned with your vision and investment objectives.</p><ul class="service-features"><li>Off-market access through exclusive networks</li><li>Full due diligence & title verification</li><li>Price benchmarking & negotiation</li><li>Legal coordination & documentation</li></ul><div class="service-arrow"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></div></div>
+      <div class="service-card"><div class="service-num">02</div><div class="service-name">Portfolio Management</div><p class="service-desc">Comprehensive management with strategic guidance to maximise long-term value and rental returns.</p><ul class="service-features"><li>Portfolio valuation & health audits</li><li>Rental yield optimisation</li><li>Asset diversification strategy</li><li>Quarterly performance reporting</li></ul><div class="service-arrow"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></div></div>
+      <div class="service-card"><div class="service-num">03</div><div class="service-name">Heritage Restoration</div><p class="service-desc">Specialised advisory for the acquisition and sensitive restoration of culturally significant properties.</p><ul class="service-features"><li>Heritage listing status assessment</li><li>Restoration architect partnerships</li><li>Government approvals & liaison</li><li>Adaptive reuse planning</li></ul><div class="service-arrow"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></div></div>
+      <div class="service-card"><div class="service-num">04</div><div class="service-name">Market Intelligence</div><p class="service-desc">Deep-dive research and trend forecasting to empower informed decisions in an ever-evolving landscape.</p><ul class="service-features"><li>Micro-market price trend analysis</li><li>Demand-supply mapping</li><li>Competitive landscape reports</li><li>Investment timing advisory</li></ul><div class="service-arrow"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></div></div>
+      <div class="service-card"><div class="service-num">05</div><div class="service-name">Investment Advisory</div><p class="service-desc">Tailored strategies for residential, commercial, and mixed-use developments across prime locations.</p><ul class="service-features"><li>ROI projection modelling</li><li>Commercial & industrial assets</li><li>NRI investment structuring</li><li>Tax & legal compliance support</li></ul><div class="service-arrow"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></div></div>
+      <div class="service-card"><div class="service-num">06</div><div class="service-name">Concierge Lettings</div><p class="service-desc">White-glove letting services for high-net-worth individuals seeking curated, fully managed rental experiences.</p><ul class="service-features"><li>Tenant screening & vetting</li><li>Interior staging & photography</li><li>Lease drafting & management</li><li>24/7 property maintenance</li></ul><div class="service-arrow"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></div></div>
+    </div>
+  </section>
+
+  <!-- ══ PROJECTS ══ -->
+  <section id="projects">
+    <div class="projects-intro">
+      <div>
+        <span class="section-label">Selected Work</span>
+        <h2 class="projects-title">Our <em>portfolio</em></h2>
+      </div>
+      <p class="projects-desc">Each project represents a unique story of <span class="highlight">vision, patience,</span> and the belief that the right property can transform a life.</p>
+    </div>
+    <div class="projects-list">
+      <div class="project-row"><span class="project-index">001</span><span class="project-name">The Ashwood Estate</span><span class="project-location">Alibaug, Maharashtra</span><div class="project-tags"><span class="project-tag">Residential</span><span class="project-tag">Heritage</span><span class="project-tag">₹38 Cr</span></div><span class="project-year">2023</span></div>
+      <div class="project-row"><span class="project-index">002</span><span class="project-name">Kiran Tower</span><span class="project-location">BKC, Mumbai</span><div class="project-tags"><span class="project-tag">Commercial</span><span class="project-tag">Acquisition</span><span class="project-tag">₹120 Cr</span></div><span class="project-year">2022</span></div>
+      <div class="project-row"><span class="project-index">003</span><span class="project-name">The Serenova Collection</span><span class="project-location">North Goa</span><div class="project-tags"><span class="project-tag">Luxury Villas</span><span class="project-tag">Portfolio</span><span class="project-tag">₹65 Cr</span></div><span class="project-year">2022</span></div>
+      <div class="project-row"><span class="project-index">004</span><span class="project-name">Old Quarter Haveli</span><span class="project-location">Jaipur, Rajasthan</span><div class="project-tags"><span class="project-tag">Restoration</span><span class="project-tag">Cultural</span><span class="project-tag">Grade I</span></div><span class="project-year">2021</span></div>
+      <div class="project-row"><span class="project-index">005</span><span class="project-name">Marble District Residences</span><span class="project-location">Lutyens' Delhi</span><div class="project-tags"><span class="project-tag">Residential</span><span class="project-tag">Investment</span><span class="project-tag">₹85 Cr</span></div><span class="project-year">2020</span></div>
+      <div class="project-row"><span class="project-index">006</span><span class="project-name">Vesper Penthouse</span><span class="project-location">Worli, Mumbai</span><div class="project-tags"><span class="project-tag">Ultra-luxury</span><span class="project-tag">Lettings</span><span class="project-tag">₹22 Cr</span></div><span class="project-year">2020</span></div>
+    </div>
+    <div class="projects-cta-row"><a href="#contact" class="outline-btn">Enquire about a project <span style="color:var(--gold)">→</span></a></div>
+  </section>
+
+  <!-- ══ PROCESS ══ -->
+  <section id="process">
+    <div class="process-header">
+      <div class="process-top">
+        <div><span class="section-label">How We Work</span><h2 class="process-title">A refined <em>process</em></h2></div>
+        <p class="process-intro">We believe the best outcomes come from a thoughtful, measured approach — from first conversation to final handover.</p>
+      </div>
+    </div>
+    <div class="process-grid">
+      <div class="process-step"><div class="step-connector"></div><div class="step-num">01</div><div class="step-name">Listen</div><p class="step-desc">We begin with a private consultation — understanding your aspirations, lifestyle, and what home truly means to you.</p><div class="step-detail"><div class="step-detail-item">Private intro call or in-person meeting</div><div class="step-detail-item">Deep needs & lifestyle assessment</div><div class="step-detail-item">Budget & financing discussion</div><div class="step-detail-item">Location & typology shortlisting</div></div></div>
+      <div class="process-step"><div class="step-connector"></div><div class="step-num">02</div><div class="step-name">Curate</div><p class="step-desc">Using our off-market network and proprietary data, we handpick a shortlist that aligns with your criteria.</p><div class="step-detail"><div class="step-detail-item">Off-market access exclusive to Meridian</div><div class="step-detail-item">Site visits with our lead advisor</div><div class="step-detail-item">Architectural & structural review</div><div class="step-detail-item">Neighbourhood & growth assessment</div></div></div>
+      <div class="process-step"><div class="step-connector"></div><div class="step-num">03</div><div class="step-name">Negotiate</div><p class="step-desc">Our expert team handles every nuance of the negotiation with discretion, protecting your interests at every step.</p><div class="step-detail"><div class="step-detail-item">Competitive offer structuring</div><div class="step-detail-item">Legal due diligence coordination</div><div class="step-detail-item">Title & encumbrance verification</div><div class="step-detail-item">Contract drafting & review</div></div></div>
+      <div class="process-step"><div class="step-num">04</div><div class="step-name">Deliver</div><p class="step-desc">From registration to possession and beyond. We manage every detail and remain your partner for life.</p><div class="step-detail"><div class="step-detail-item">Registration & stamp duty handling</div><div class="step-detail-item">Interior & fit-out referrals</div><div class="step-detail-item">Post-possession support</div><div class="step-detail-item">Annual portfolio review</div></div></div>
+    </div>
+    <div class="testimonials">
+      <p class="testimonials-label">— Client Voices</p>
+      <div class="testimonials-grid">
+        <div class="testimonial-card"><span class="testimonial-quote">"</span><p class="testimonial-text">Meridian found us a home we didn't know we were looking for. Their patience and insight is unlike anything we've experienced in the market.</p><div class="testimonial-author"><div class="testimonial-avatar"><img src="https://randomuser.me/api/portraits/men/41.jpg" alt="Vikram Bahl" loading="lazy"/></div><div><div class="testimonial-name">Vikram & Sunita Bahl</div><div class="testimonial-role">Delhi — Residential Client</div></div></div></div>
+        <div class="testimonial-card"><span class="testimonial-quote">"</span><p class="testimonial-text">Their understanding of heritage properties is unmatched. We now own a 200-year-old haveli that we've lovingly restored, thanks to their guidance.</p><div class="testimonial-author"><div class="testimonial-avatar"><img src="https://randomuser.me/api/portraits/women/63.jpg" alt="Ananya Krishnamurthy" loading="lazy"/></div><div><div class="testimonial-name">Ananya Krishnamurthy</div><div class="testimonial-role">Jaipur — Heritage Client</div></div></div></div>
+        <div class="testimonial-card"><span class="testimonial-quote">"</span><p class="testimonial-text">As an NRI investor, I needed someone I could trust completely. Meridian managed my entire portfolio acquisition remotely — flawlessly.</p><div class="testimonial-author"><div class="testimonial-avatar"><img src="https://randomuser.me/api/portraits/men/76.jpg" alt="Raj Patel" loading="lazy"/></div><div><div class="testimonial-name">Raj Patel</div><div class="testimonial-role">London / Mumbai — NRI Investor</div></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CONTACT ══ -->
+  <section id="contact">
+    <div class="contact-grid">
+      <div class="contact-left">
+        <span class="section-label" style="color:rgba(212,196,168,0.7)">Get In Touch</span>
+        <h2 class="contact-title">Begin your<br><em>journey</em> with us</h2>
+        <p class="contact-text">Schedule a private consultation with one of our senior advisors. No obligation — just a <span style="font-family:var(--display);font-style:italic;color:rgba(212,196,168,0.9)">thoughtful, unhurried</span> conversation.</p>
+        <div class="contact-details">
+          <div class="contact-detail"><div class="contact-detail-icon"><svg viewBox="0 0 24 24"><path stroke="none" fill="#B8955A" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div><div><div class="contact-detail-label">Our Offices</div><div class="contact-detail-value">Mumbai · Delhi · Bangalore · Jaipur</div></div></div>
+          <div class="contact-detail"><div class="contact-detail-icon"><svg viewBox="0 0 24 24"><path stroke="none" fill="#B8955A" d="M6.62 10.79a15.5 15.5 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.26.2 2.47.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg></div><div><div class="contact-detail-label">Phone</div><div class="contact-detail-value">+91 98200 00000</div></div></div>
+          <div class="contact-detail"><div class="contact-detail-icon"><svg viewBox="0 0 24 24"><path stroke="none" fill="#B8955A" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></div><div><div class="contact-detail-label">Email</div><div class="contact-detail-value">hello@meridian.in</div></div></div>
+        </div>
+        <div class="contact-socials"><a href="#" class="social-link">In</a><a href="#" class="social-link">Ig</a><a href="#" class="social-link">Tw</a><a href="#" class="social-link">Yt</a></div>
+      </div>
+      <div class="contact-form">
+        <div class="form-row"><div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-input" placeholder="Aarav"/></div><div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-input" placeholder="Mehta"/></div></div>
+        <div class="form-group"><label class="form-label">Email Address</label><input type="email" class="form-input" placeholder="you@example.com"/></div>
+        <div class="form-group"><label class="form-label">Phone Number</label><input type="tel" class="form-input" placeholder="+91 98000 00000"/></div>
+        <div class="form-group"><label class="form-label">I am interested in</label><select class="form-select form-input"><option value="">Select a service...</option><option>Property Acquisition</option><option>Portfolio Management</option><option>Heritage Restoration</option><option>Market Intelligence</option><option>Investment Advisory</option><option>Concierge Lettings</option></select></div>
+        <div class="form-group"><label class="form-label">Tell us about your vision</label><textarea class="form-textarea" placeholder="Describe what you're looking for..."></textarea></div>
+        <button class="form-submit" id="submit-btn"><span id="submit-text">Send Enquiry</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="position:relative;z-index:1"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-top">
+      <div><div class="footer-logo">Meri<span>dian</span></div><p class="footer-tagline">Where heritage meets the horizon. Real estate consultancy for those who seek more than a property.</p></div>
+      <div><p class="footer-col-title">Navigate</p><ul class="footer-links"><li><a href="#about">About Us</a></li><li><a href="#services">Services</a></li><li><a href="#projects">Projects</a></li><li><a href="#process">Our Process</a></li><li><a href="#contact">Contact</a></li></ul></div>
+      <div><p class="footer-col-title">Services</p><ul class="footer-links"><li><a href="#services">Property Acquisition</a></li><li><a href="#services">Portfolio Management</a></li><li><a href="#services">Heritage Restoration</a></li><li><a href="#services">Investment Advisory</a></li><li><a href="#services">Concierge Lettings</a></li></ul></div>
+      <div><p class="footer-col-title">Offices</p><ul class="footer-links"><li><a href="#contact">Mumbai — HQ</a></li><li><a href="#contact">New Delhi</a></li><li><a href="#contact">Bangalore</a></li><li><a href="#contact">Jaipur</a></li></ul></div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copy">© 2024 Meridian Real Estate Consultancy Pvt. Ltd. · All rights reserved</p>
+      <div class="footer-legal"><a href="#">Privacy Policy</a><a href="#">Terms of Use</a><a href="#">RERA Registration</a></div>
+    </div>
+  </footer>
+
+<script>
+  /* ══ Loader — runs immediately, zero dependencies ══ */
+  window.addEventListener('DOMContentLoaded', function() {
+    const loaderBar = document.getElementById('loader-bar');
+    const loaderNum = document.getElementById('loader-num');
+    const loader    = document.getElementById('loader');
+    let progress = 0, done = false;
+
+    const iv = setInterval(function() {
+      if (done) return;
+      progress += Math.random() * 18;
+      if (progress >= 100) { progress = 100; clearInterval(iv); done = true; }
+      loaderBar.style.width = progress + '%';
+      loaderNum.textContent = Math.floor(progress) + '%';
+      if (done) {
+        setTimeout(function() {
+          loader.style.transition = 'transform 1.1s cubic-bezier(0.76,0,0.24,1)';
+          loader.style.transform  = 'translateY(-100%)';
+          setTimeout(function() {
+            loader.style.display = 'none';
+            if (typeof initAnim === 'function') initAnim();
+          }, 1150);
+        }, 300);
+      }
+    }, 100);
+  });
+
+  /* ══ Everything else — after page load ══ */
+  window.addEventListener('load', function() {
+    if (typeof gsap === 'undefined') return;
+    gsap.registerPlugin(ScrollTrigger);
+
+  /* ══ Cursor ══ */
+  const cursor = document.getElementById('cursor');
+  const follower = document.getElementById('cursor-follower');
+  let mx = 0, my = 0, fx = 0, fy = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    gsap.to(cursor, { x: mx, y: my, duration: 0.08 });
+  });
+  (function loop(){
+    fx += (mx-fx)*0.1; fy += (my-fy)*0.1;
+    gsap.set(follower,{x:fx,y:fy});
+    requestAnimationFrame(loop);
+  })();
+  document.querySelectorAll('a,button,.service-card,.project-row,.team-card,.value-item').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{gsap.to(follower,{scale:2.2,opacity:0.3,duration:0.3});gsap.to(cursor,{scale:0.4,duration:0.2});});
+    el.addEventListener('mouseleave',()=>{gsap.to(follower,{scale:1,opacity:0.5,duration:0.3});gsap.to(cursor,{scale:1,duration:0.2});});
+  });
+
+  /* ══ Hamburger / Mobile Nav ══ */
+  const hamburger = document.getElementById('hamburger');
+  const drawer = document.getElementById('mobile-drawer');
+  const overlay = document.getElementById('mobile-overlay');
+  function closeDrawer(){ hamburger.classList.remove('open'); drawer.classList.remove('open'); overlay.classList.remove('open'); }
+  hamburger.addEventListener('click',()=>{
+    const open = drawer.classList.toggle('open');
+    overlay.classList.toggle('open', open);
+    hamburger.classList.toggle('open', open);
+  });
+  overlay.addEventListener('click', closeDrawer);
+  document.querySelectorAll('.drawer-link').forEach(a => a.addEventListener('click', closeDrawer));
+
+  /* ══ Navbar ══ */
+  const nav = document.getElementById('main-nav');
+  const allSections = ['hero','about','services','projects','process','contact'];
+  const darkBgSections = new Set(['services','contact']);
+  function updateNav(){
+    const scrollY = window.scrollY;
+    scrollY > 60 ? nav.classList.add('scrolled') : nav.classList.remove('scrolled');
+    let current = 'hero';
+    allSections.forEach(id=>{ const el=document.getElementById(id); if(el&&el.getBoundingClientRect().top<=100) current=id; });
+    if(darkBgSections.has(current)){ nav.classList.add('on-dark'); nav.classList.remove('scrolled'); }
+    else { nav.classList.remove('on-dark'); }
+    document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('active',a.getAttribute('data-section')===current));
+  }
+  window.addEventListener('scroll', updateNav, {passive:true});
+  updateNav();
+
+  /* ══ Smooth scroll ══ */
+  document.querySelectorAll('a[href^="#"]').forEach(a=>{
+    a.addEventListener('click',e=>{
+      const t=document.querySelector(a.getAttribute('href'));
+      if(t){ e.preventDefault(); window.scrollTo({top:t.offsetTop-75,behavior:'smooth'}); }
+    });
+  });
+
+  /* ══ Loader ══ */
+  const loaderBar=document.getElementById('loader-bar');
+  const loaderNum=document.getElementById('loader-num');
+  const loader=document.getElementById('loader');
+  let progress=0;
+  let done=false;
+  const iv=setInterval(()=>{
+    if(done) return;
+    progress+=Math.random()*18;
+    if(progress>=100){ progress=100; clearInterval(iv); done=true; }
+    loaderBar.style.width=progress+'%';
+    loaderNum.textContent=Math.floor(progress)+'%';
+    if(done){
+      setTimeout(()=>{
+        loader.style.transition='transform 1.2s cubic-bezier(0.76,0,0.24,1)';
+        loader.style.transform='translateY(-100%)';
+        setTimeout(()=>{ loader.style.display='none'; initAnim(); }, 1250);
+      }, 350);
+    }
+  },110);
+
+  /* ══ Animations ══ */
+  function initAnim(){
+    gsap.from('#main-nav',{y:-30,opacity:0,duration:1,ease:'power3.out',delay:0.1});
+    gsap.timeline({delay:0.2})
+      .from('#hero-eyebrow',{y:20,opacity:0,duration:0.8,ease:'power3.out'})
+      .from('#hero-title',{y:60,opacity:0,duration:1.2,ease:'power4.out'},'-=0.4')
+      .from('#hero-sub',{y:30,opacity:0,duration:0.9,ease:'power3.out'},'-=0.5')
+      .from('#hero-cta',{y:20,opacity:0,duration:0.8,ease:'power3.out'},'-=0.4')
+      .from('#hero-stats .stat',{y:30,opacity:0,stagger:0.15,duration:0.8,ease:'power3.out'},'-=0.4');
+
+    document.querySelectorAll('.stat-num').forEach(el=>{
+      const target=parseInt(el.getAttribute('data-target'));
+      const suffix=el.querySelector('span').outerHTML;
+      const obj={val:0};
+      gsap.to(obj,{val:target,duration:2.2,delay:1,ease:'power2.out',onUpdate:()=>{el.innerHTML=Math.floor(obj.val)+suffix;}});
+    });
+
+    onEnter('#about',()=>{
+      gsap.from('.about-left > *',{y:40,opacity:0,stagger:0.1,duration:0.9,ease:'power3.out'});
+      gsap.from('.team-card',{y:50,opacity:0,stagger:0.1,duration:0.8,ease:'power3.out',delay:0.2});
+      gsap.from('.award-item',{y:20,opacity:0,stagger:0.1,duration:0.7,ease:'power3.out',delay:0.5});
+    });
+    onEnter('#services',()=>{
+      gsap.from('.services-header > *',{y:40,opacity:0,stagger:0.15,duration:0.9,ease:'power3.out'});
+      gsap.from('.service-card',{y:50,opacity:0,stagger:0.08,duration:0.8,ease:'power3.out',delay:0.3});
+    });
+    onEnter('#projects',()=>{
+      gsap.from('.projects-intro > *',{y:30,opacity:0,stagger:0.15,duration:0.8,ease:'power3.out'});
+      gsap.from('.project-row',{x:-50,opacity:0,stagger:0.1,duration:0.8,ease:'power3.out',delay:0.3});
+    });
+    onEnter('#process',()=>{
+      gsap.from('.process-header *',{y:30,opacity:0,stagger:0.1,duration:0.8,ease:'power3.out'});
+      gsap.from('.process-step',{y:60,opacity:0,stagger:0.15,duration:0.9,ease:'power3.out',delay:0.3});
+    });
+    onEnter('.testimonials',()=>gsap.from('.testimonial-card',{y:40,opacity:0,stagger:0.15,duration:0.8,ease:'power3.out'}));
+    onEnter('#contact',()=>{
+      gsap.from('.contact-left > *',{y:40,opacity:0,stagger:0.12,duration:0.9,ease:'power3.out'});
+      gsap.from('.contact-form > *',{y:30,opacity:0,stagger:0.08,duration:0.7,ease:'power3.out',delay:0.2});
+    });
+  }
+  function onEnter(sel,fn){ ScrollTrigger.create({trigger:sel,start:'top 78%',once:true,onEnter:fn}); }
+
+  /* ══ Form submit ══ */
+  document.getElementById('submit-btn').addEventListener('click',function(){
+    const text=document.getElementById('submit-text');
+    text.textContent='Sending...';
+    this.disabled=true;
+    setTimeout(()=>{
+            text.textContent = '\u2713 Enquiry Sent';
+      this.style.background = '#2C3A2E';
+      setTimeout(()=>{ text.textContent='Send Enquiry'; this.disabled=false; this.style.background=''; }, 3000);
+    }, 1400);
+  });
+
+  }); // end window.load
+</script>
+</body>
+</html>
